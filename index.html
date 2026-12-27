@@ -17,12 +17,12 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #a button,#i button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px}
 #a button{margin-top:10px;background:#1d4f91;color:#fff}
 #i{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#163d70;color:#fff}
-#i[hidden]{display:none}#i span{flex:1}#i button{background:#fff;color:#163d70}
+#i[hidden]{display:none}#i span{flex:1}#i button{background:#fff;color:#163d70}#i .nao{background:none;color:#fff;font-weight:400;padding:10px 4px}
 </style>
 </head>
 <body>
 <div id="a"><div>A abrir…</div></div>
-<div id="i" hidden><span>Instala a app de coordenação</span><button>Instalar</button></div>
+<div id="i" hidden><span>Instala a app de coordenação</span><button class="nao">Agora não</button><button class="sim">Instalar</button></div>
 <script>
 (function(){
   var APP = 'https://script.google.com/a/~/macros/s/AKfycbxTNBo2L0BT0xSviaUsjs9puvLE6ASFP8yg4xUrT6O2otmlIGAXBlvQEY10qUqr8_dH/exec';      // .../a/~/macros/s/ID/exec
@@ -34,9 +34,13 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
   if (!OK.test(co)) { a.innerHTML = '<div>Abre primeiro o teu link pessoal neste telemóvel.</div>'; return; }
   var pedido = null;
-  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); pedido = e; i.hidden = false; });
-  i.querySelector('button').onclick = function(){ if (pedido) { pedido.prompt(); pedido = null; i.hidden = true; } };
-  addEventListener('appinstalled', function(){ i.hidden = true; });
+  // Só convida a instalar no browser normal: nunca numa janela própria (app ou atalho), nem depois de "Agora não".
+  var guarda = function(){ try { localStorage.setItem('escala_co_inst', '1'); } catch (e) {} }, dispensado = !matchMedia('(display-mode: browser)').matches;
+  try { dispensado = dispensado || localStorage.getItem('escala_co_inst') === '1'; } catch (e) {}
+  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); if (dispensado) return; pedido = e; i.hidden = false; });
+  i.querySelector('.nao').onclick = function(){ guarda(); dispensado = true; i.hidden = true; };
+  i.querySelector('.sim').onclick = function(){ if (pedido) { pedido.prompt(); pedido = null; i.hidden = true; } };
+  addEventListener('appinstalled', function(){ guarda(); i.hidden = true; });
   var f = document.createElement('iframe'), ok = false;
   f.credentialless = true;                   // evita o erro da Google com várias contas no telemóvel
   f.src = APP + '?co=' + encodeURIComponent(co);
