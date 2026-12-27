@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163d70">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Coordenação NS</title>
+<style>
+html,body{margin:0;height:100%;background:#f2f5f9;color:#18212d;font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#a{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#56647a}
+#a button,#i button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px}
+#a button{margin-top:10px;background:#1d4f91;color:#fff}
+#i{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#163d70;color:#fff}
+#i[hidden]{display:none}#i span{flex:1}#i button{background:#fff;color:#163d70}
+</style>
+</head>
+<body>
+<div id="a"><div>A abrir…</div></div>
+<div id="i" hidden><span>Instala a app de coordenação</span><button>Instalar</button></div>
+<script>
+(function(){
+  var APP = 'https://script.google.com/a/~/macros/s/AKfycbxTNBo2L0BT0xSviaUsjs9puvLE6ASFP8yg4xUrT6O2otmlIGAXBlvQEY10qUqr8_dH/exec';      // .../a/~/macros/s/ID/exec
+  var OK = /^[A-Za-z0-9]{40}$/, a = document.getElementById('a'), i = document.getElementById('i');
+  // O código vem depois do "#", por isso nunca é enviado ao GitHub. Fica só neste telemóvel.
+  var m = /[#&]co=([A-Za-z0-9]+)/.exec(location.hash), co = m ? m[1] : '';
+  try { if (OK.test(co)) localStorage.setItem('escala_co', co); else co = localStorage.getItem('escala_co') || ''; } catch (e) {}
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
+  if (!OK.test(co)) { a.innerHTML = '<div>Abre primeiro o teu link pessoal neste telemóvel.</div>'; return; }
+  var pedido = null;
+  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); pedido = e; i.hidden = false; });
+  i.querySelector('button').onclick = function(){ if (pedido) { pedido.prompt(); pedido = null; i.hidden = true; } };
+  addEventListener('appinstalled', function(){ i.hidden = true; });
+  var f = document.createElement('iframe'), ok = false;
+  f.credentialless = true;                   // evita o erro da Google com várias contas no telemóvel
+  f.src = APP + '?co=' + encodeURIComponent(co);
+  f.title = 'Coordenação NS';
+  f.setAttribute('allow', 'clipboard-write');
+  f.onload = function(){ ok = true; a.remove(); };
+  document.body.appendChild(f);
+  setTimeout(function(){ if (!ok) { a.innerHTML = '<div>Está a demorar mais do que o normal.<br>Confirma que tens internet.<br><button>Tentar outra vez</button></div>'; a.querySelector('button').onclick = function(){ location.reload(); }; a.style.zIndex = 1; } }, 15000);
+})();
+</script>
+</body>
+</html>
