@@ -12,16 +12,20 @@
 <title>Coordenação NS</title>
 <style>
 html,body{margin:0;height:100%;background:#f2f5f9;color:#18212d;font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+iframe{position:fixed;top:0;bottom:0;left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:100%;border:0}
+#mb{position:fixed;visibility:hidden;width:0;bottom:0;height:env(safe-area-inset-bottom,0px)}
+/* a forma do ecrã do PIN enquanto não chega */
+.pin{box-sizing:border-box;width:320px;max-width:100%;height:268px;background:#fff;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:26px 22px}.pin i{display:block;margin:0 auto 14px;border-radius:12px;background:#dfe6ef;animation:e 1.4s ease-in-out infinite}@keyframes e{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.pin i{animation:none}}
 #a{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#56647a}
-#a button,#i button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px}
+#a button,#i button{min-height:48px;font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px}
 #a button{margin-top:10px;background:#1d4f91;color:#fff}
 #i{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#163d70;color:#fff}
 #i[hidden]{display:none}#i span{flex:1}#i button{background:#fff;color:#163d70}#i .nao{background:none;color:#fff;font-weight:400;padding:10px 4px}
 </style>
 </head>
 <body>
-<div id="a"><div>A abrir…</div></div>
+<div id="mb"></div>
+<div id="a" role="status" aria-label="A abrir"></div>
 <div id="i" hidden><span>Instala a app de coordenação</span><button class="nao">Agora não</button><button class="sim">Instalar</button></div>
 <script>
 (function(){
@@ -41,6 +45,11 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   i.querySelector('.nao').onclick = function(){ guarda(); dispensado = true; i.hidden = true; };
   i.querySelector('.sim').onclick = function(){ if (pedido) { pedido.prompt(); pedido = null; i.hidden = true; } };
   addEventListener('appinstalled', function(){ guarda(); i.hidden = true; });
+  setTimeout(function(){ if (!ok) a.innerHTML = '<div class="pin"><i style="width:82%;height:22px"></i><i style="width:50%;height:16px;margin-bottom:34px"></i><i style="width:100%;height:58px"></i><i style="width:100%;height:50px"></i></div>'; }, 250);
+  // Diz à app, lá dentro, quanto espaço ocupa a barra de gestos (dentro de um iframe o Chrome responde sempre 0).
+  var de = null, deO = '', margens = function(){ if (de) try { de.postMessage({tipo:'escala-ns-margens', b:i.hidden ? document.getElementById('mb').offsetHeight : 0}, deO); } catch (e) {} };
+  addEventListener('message', function(e){ var o = String(e.origin || ''); if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(o) || !e.data || e.data.tipo !== 'escala-ns-ola') return; de = e.source; deO = o; margens(); });
+  addEventListener('resize', function(){ setTimeout(margens, 150); }); new MutationObserver(margens).observe(i, {attributes:true, attributeFilter:['hidden']});
   var f = document.createElement('iframe'), ok = false;
   f.credentialless = true;                   // evita o erro da Google com várias contas no telemóvel
   f.src = APP + '?co=' + encodeURIComponent(co);
